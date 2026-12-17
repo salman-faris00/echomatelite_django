@@ -116,3 +116,27 @@ class FollowingFeedTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(response.context['page_obj'].object_list), [self.followed_post])
+
+
+class LikeInteractionTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='liker', password='test-password')
+        self.post = Post.objects.create(author=self.user, content='Like this post')
+        self.client.force_login(self.user)
+
+    def test_ajax_like_and_unlike_return_updated_state(self):
+        url = reverse('toggle_like', args=[self.post.id])
+
+        liked_response = self.client.post(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(liked_response.status_code, 200)
+        self.assertEqual(liked_response.json(), {'liked': True, 'likes_count': 1})
+
+        unliked_response = self.client.post(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(unliked_response.status_code, 200)
+        self.assertEqual(unliked_response.json(), {'liked': False, 'likes_count': 0})
+
+    def test_regular_post_keeps_redirect_fallback(self):
+        response = self.client.post(reverse('toggle_like', args=[self.post.id]))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(self.post.likes.filter(id=self.user.id).exists())

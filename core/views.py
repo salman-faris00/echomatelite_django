@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.http import JsonResponse
 from django.core.paginator import Paginator
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -88,13 +89,23 @@ def toggle_follow_view(request, user_id):
 
 
 @login_required
+@require_POST
 def toggle_like_view(request, post_id):
-    if request.method == 'POST':
-        post = get_object_or_404(Post, id=post_id)
-        if request.user in post.likes.all():
-            post.likes.remove(request.user)
-        else:
-            post.likes.add(request.user)
+    post = get_object_or_404(Post, id=post_id)
+    liked = post.likes.filter(id=request.user.id).exists()
+    if liked:
+        post.likes.remove(request.user)
+        liked = False
+    else:
+        post.likes.add(request.user)
+        liked = True
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return JsonResponse({
+            'liked': liked,
+            'likes_count': post.likes.count(),
+        })
+
     return redirect(request.META.get('HTTP_REFERER', 'feed'))
 
 

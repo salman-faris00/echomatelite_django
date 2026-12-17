@@ -117,10 +117,13 @@
       {% endif %}
 
       <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-4">
-        <form method="post" action="{% url 'toggle_like' post.id %}">
+        <form method="post" action="{% url 'toggle_like' post.id %}" class="like-form">
           {% csrf_token %}
-          <button type="submit" class="text-sm font-medium {% if user in post.likes.all %}text-rose-500{% else %}text-slate-500 hover:text-rose-500{% endif %}">
-            ♥ {{ post.likes.count }} Like{{ post.likes.count|pluralize }}
+          <button type="submit"
+                  aria-pressed="{% if user in post.likes.all %}true{% else %}false{% endif %}"
+                  aria-label="{% if user in post.likes.all %}Unlike post{% else %}Like post{% endif %}"
+                  class="text-sm font-medium {% if user in post.likes.all %}text-rose-500{% else %}text-slate-500 hover:text-rose-500{% endif %}">
+            ♥ <span data-like-count>{{ post.likes.count }}</span> <span data-like-label>Like{{ post.likes.count|pluralize }}</span>
           </button>
         </form>
       </div>
@@ -269,6 +272,37 @@
     if (preview instanceof HTMLImageElement) preview.alt = 'Selected media preview';
     mediaPreview.appendChild(preview);
     mediaPreview.classList.remove('hidden');
+  });
+
+  document.querySelectorAll('.like-form').forEach((likeForm) => {
+    likeForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = likeForm.querySelector('button[type="submit"]');
+      if (button.disabled) return;
+      button.disabled = true;
+
+      try {
+        const response = await fetch(likeForm.action, {
+          method: 'POST',
+          body: new FormData(likeForm),
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        if (!response.ok) throw new Error('Like request failed');
+
+        const result = await response.json();
+        button.setAttribute('aria-pressed', String(result.liked));
+        button.setAttribute('aria-label', result.liked ? 'Unlike post' : 'Like post');
+        button.classList.toggle('text-rose-500', result.liked);
+        button.classList.toggle('text-slate-500', !result.liked);
+        button.classList.toggle('hover:text-rose-500', !result.liked);
+        button.querySelector('[data-like-count]').textContent = result.likes_count;
+        button.querySelector('[data-like-label]').textContent = result.likes_count === 1 ? 'Like' : 'Likes';
+      } catch {
+        HTMLFormElement.prototype.submit.call(likeForm);
+      } finally {
+        button.disabled = false;
+      }
+    });
   });
 </script>
 {% endblock %}
