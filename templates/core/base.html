@@ -10,41 +10,161 @@
     if (localStorage.getItem('theme') === 'light') {
       document.documentElement.classList.remove('dark');
     }
+    function updateThemeButton() {
+      const themeButton = document.getElementById('theme-toggle');
+      const themeLabel = document.getElementById('theme-label');
+      if (!themeButton || !themeLabel) return;
+      const nextTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      const label = `Use ${nextTheme} theme`;
+      themeButton.setAttribute('aria-label', label);
+      themeButton.title = label;
+      themeLabel.textContent = label;
+    }
     function toggleTheme() {
       const html = document.documentElement;
       html.classList.toggle('dark');
       localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
+      updateThemeButton();
     }
   </script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
   <nav class="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur">
     <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-      <a href="{% url 'feed' %}" class="text-xl font-sans font-bold text-indigo-600 dark:text-indigo-400">EchoMateLite</a>
-      <div class="flex items-center gap-3">
-        <button type="button" onclick="toggleTheme()" aria-label="Toggle light and dark theme" title="Toggle light and dark theme" class="h-9 w-9 grid place-items-center rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
-          <svg class="hidden dark:block h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+      <a href="{% url 'feed' %}" aria-label="EchoMateLite home" class="flex items-center gap-2.5 text-lg font-sans font-bold text-indigo-600 dark:text-indigo-400">
+        <span class="h-9 w-9 grid place-items-center rounded-xl bg-indigo-600 text-white shadow-sm">
+          <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-5 4v-4.1A2.5 2.5 0 0 1 4 13.5Z" />
+            <path d="M8 10v-1m4 3V7m4 4V9" />
           </svg>
-          <svg class="block dark:hidden h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
-          </svg>
-        </button>
-        {% if user.is_authenticated %}
-          <a href="{% url 'feed' %}" class="text-sm font-medium hover:text-indigo-500">Feed</a>
-          <a href="{% url 'profile' %}" class="text-sm font-medium hover:text-indigo-500">Profile</a>
-          <form method="post" action="{% url 'logout' %}" class="inline">
-            {% csrf_token %}
-            <button type="submit" class="px-3 py-1.5 rounded-lg text-sm bg-rose-600 text-white hover:bg-rose-500">Logout</button>
-          </form>
-        {% endif %}
-      </div>
+        </span>
+        <span>EchoMateLite</span>
+      </a>
+      <button id="sidebar-open" type="button" aria-label="Open navigation menu" aria-controls="app-sidebar" aria-expanded="false"
+              class="h-10 w-10 grid place-items-center rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
     </div>
   </nav>
+
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-200" aria-hidden="true"></div>
+  <aside id="app-sidebar" role="dialog" aria-modal="true" aria-label="EchoMateLite navigation" aria-hidden="true"
+         class="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm translate-x-full flex-col border-l border-slate-200 bg-white p-5 shadow-2xl transition-transform duration-200 dark:border-slate-800 dark:bg-slate-900">
+    <div class="flex items-center justify-between border-b border-slate-200 pb-5 dark:border-slate-800">
+      <div class="flex items-center gap-3">
+        <span class="h-10 w-10 grid place-items-center rounded-xl bg-indigo-600 text-white">
+          <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-5 4v-4.1A2.5 2.5 0 0 1 4 13.5Z" />
+            <path d="M8 10v-1m4 3V7m4 4V9" />
+          </svg>
+        </span>
+        <div>
+          <p class="font-bold text-slate-900 dark:text-slate-100">EchoMateLite</p>
+          {% if user.is_authenticated %}<p class="text-xs text-slate-500">@{{ user.username }}</p>{% endif %}
+        </div>
+      </div>
+      <button id="sidebar-close" type="button" aria-label="Close navigation menu" title="Close menu"
+              class="h-9 w-9 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">
+        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="py-5">
+      <button id="theme-toggle" type="button" onclick="toggleTheme()"
+              class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">
+        <svg class="hidden h-5 w-5 dark:block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+        </svg>
+        <svg class="block h-5 w-5 dark:hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+        </svg>
+        <span id="theme-label">Change theme</span>
+      </button>
+    </div>
+
+    <nav class="space-y-1" aria-label="Main navigation">
+      {% if user.is_authenticated %}
+        <a href="{% url 'feed' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="h-5 w-5 text-slate-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5M9 21v-7h6v7" />
+          </svg>
+          Feed
+        </a>
+        <a href="{% url 'profile' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="h-5 w-5 text-slate-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" />
+          </svg>
+          Profile
+        </a>
+      {% else %}
+        <a href="{% url 'login' %}" class="block rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Sign in</a>
+        <a href="{% url 'signup' %}" class="block rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Create account</a>
+      {% endif %}
+    </nav>
+
+    {% if user.is_authenticated %}
+      <div class="mt-auto border-t border-slate-200 pt-4 dark:border-slate-800">
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40">
+            <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+            </svg>
+            Logout
+          </button>
+        </form>
+      </div>
+    {% endif %}
+  </aside>
 
   <main class="max-w-3xl mx-auto px-4 py-6">
     {% block content %}{% endblock %}
   </main>
+
+  <script>
+    const sidebar = document.getElementById('app-sidebar');
+    const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+    const sidebarOpenButton = document.getElementById('sidebar-open');
+    const sidebarCloseButton = document.getElementById('sidebar-close');
+
+    function setSidebarOpen(isOpen) {
+      sidebar.classList.toggle('translate-x-full', !isOpen);
+      sidebarBackdrop.classList.toggle('opacity-0', !isOpen);
+      sidebarBackdrop.classList.toggle('pointer-events-none', !isOpen);
+      sidebarBackdrop.classList.toggle('opacity-100', isOpen);
+      sidebar.setAttribute('aria-hidden', String(!isOpen));
+      sidebarOpenButton.setAttribute('aria-expanded', String(isOpen));
+      document.body.classList.toggle('overflow-hidden', isOpen);
+      if (isOpen) sidebarCloseButton.focus();
+      else sidebarOpenButton.focus();
+    }
+
+    sidebarOpenButton.addEventListener('click', () => setSidebarOpen(true));
+    sidebarCloseButton.addEventListener('click', () => setSidebarOpen(false));
+    sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && sidebar.getAttribute('aria-hidden') === 'false') {
+        setSidebarOpen(false);
+      }
+      if (event.key === 'Tab' && sidebar.getAttribute('aria-hidden') === 'false') {
+        const focusableItems = sidebar.querySelectorAll('a[href], button:not([disabled])');
+        const firstItem = focusableItems[0];
+        const lastItem = focusableItems[focusableItems.length - 1];
+        if (event.shiftKey && document.activeElement === firstItem) {
+          event.preventDefault();
+          lastItem.focus();
+        } else if (!event.shiftKey && document.activeElement === lastItem) {
+          event.preventDefault();
+          firstItem.focus();
+        }
+      }
+    });
+    updateThemeButton();
+  </script>
 </body>
 </html>
