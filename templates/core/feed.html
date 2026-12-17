@@ -50,6 +50,7 @@
           <input id="media-url-input" type="url" name="media_url" value="{{ form.media_url.value|default:'' }}" placeholder="https://..."
                  class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
           {% for error in form.media_url.errors %}<p class="mt-1 text-xs text-rose-500">{{ error }}</p>{% endfor %}
+             <div id="media-url-preview" class="hidden mt-3"></div>
         </div>
       </div>
     </div>
@@ -147,7 +148,47 @@
   const mediaFileField = document.getElementById('media-file-field');
   const mediaUrlToggle = document.getElementById('media-url-toggle');
   const mediaUrlField = document.getElementById('media-url-field');
+  const mediaUrlInput = document.getElementById('media-url-input');
+  const mediaUrlPreview = document.getElementById('media-url-preview');
   let mediaPreviewUrl = '';
+
+  function showMediaUrlPreview() {
+    mediaUrlPreview.replaceChildren();
+    const enteredUrl = mediaUrlInput.value.trim();
+
+    if (!enteredUrl) {
+      mediaUrlPreview.classList.add('hidden');
+      return;
+    }
+
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(enteredUrl);
+    } catch {
+      mediaUrlPreview.classList.add('hidden');
+      return;
+    }
+
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      mediaUrlPreview.classList.add('hidden');
+      return;
+    }
+
+    const isVideo = /\.(mp4|webm|mov)$/i.test(parsedUrl.pathname);
+    const preview = document.createElement(isVideo ? 'video' : 'img');
+    preview.src = parsedUrl.href;
+    preview.className = 'max-h-72 max-w-full rounded-xl object-contain';
+    if (preview instanceof HTMLVideoElement) preview.controls = true;
+    if (preview instanceof HTMLImageElement) preview.alt = 'Media link preview';
+    preview.addEventListener('error', () => {
+      const message = document.createElement('p');
+      message.className = 'text-xs text-slate-500';
+      message.textContent = 'Preview unavailable. Use a direct image or video link.';
+      mediaUrlPreview.replaceChildren(message);
+    }, { once: true });
+    mediaUrlPreview.appendChild(preview);
+    mediaUrlPreview.classList.remove('hidden');
+  }
 
   mediaFileToggle.addEventListener('click', () => {
     const isExpanded = mediaFileToggle.getAttribute('aria-expanded') === 'true';
@@ -166,6 +207,9 @@
     mediaUrlToggle.title = isExpanded ? 'Add media URL' : 'Hide media URL field';
     if (!isExpanded) document.getElementById('media-url-input').focus();
   });
+
+  mediaUrlInput.addEventListener('input', showMediaUrlPreview);
+  showMediaUrlPreview();
 
   mediaInput.addEventListener('change', () => {
     if (mediaPreviewUrl) URL.revokeObjectURL(mediaPreviewUrl);
