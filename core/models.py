@@ -1,7 +1,39 @@
+import re
+from urllib.parse import parse_qs, urlsplit
+
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+
+
+def get_youtube_embed_url(url):
+    if not url:
+        return ''
+
+    try:
+        parsed_url = urlsplit(url)
+    except ValueError:
+        return ''
+
+    if parsed_url.scheme.lower() not in {'http', 'https'}:
+        return ''
+
+    hostname = (parsed_url.hostname or '').lower()
+    video_id = ''
+    if hostname in {'youtu.be', 'www.youtu.be'}:
+        video_id = parsed_url.path.strip('/').split('/')[0]
+    elif hostname in {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com'}:
+        if parsed_url.path.rstrip('/') == '/watch':
+            video_id = parse_qs(parsed_url.query).get('v', [''])[0]
+        else:
+            path_parts = parsed_url.path.strip('/').split('/')
+            if len(path_parts) == 2 and path_parts[0] in {'embed', 'live', 'shorts'}:
+                video_id = path_parts[1]
+
+    if not re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id):
+        return ''
+    return f'https://www.youtube-nocookie.com/embed/{video_id}'
 
 
 class Profile(models.Model):
@@ -48,6 +80,10 @@ class Post(models.Model):
         if self.media_file:
             return self.media_file.url
         return self.media_url or ''
+
+    @property
+    def youtube_embed_url(self):
+        return get_youtube_embed_url(self.media_url)
 
     def __str__(self):
         return f"{self.author.username}: {self.content[:30]}"

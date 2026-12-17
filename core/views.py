@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.urls import reverse
 from django.views.decorators.http import require_POST
-from .models import Post
+from .models import Post, get_youtube_embed_url
 from .forms import SignUpForm, ProfileForm, PostForm
 
 
@@ -16,6 +16,8 @@ def detect_media_type(file_obj, url_str):
             return 'video'
         return 'image'
     if url_str:
+        if get_youtube_embed_url(url_str):
+            return 'video'
         lower = url_str.lower()
         if any(ext in lower for ext in ['.mp4', '.webm', '.mov']):
             return 'video'

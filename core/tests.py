@@ -7,7 +7,8 @@ from django.urls import reverse
 from PIL import Image
 
 from .forms import PostForm
-from .models import Post
+from .models import Post, get_youtube_embed_url
+from .views import detect_media_type
 
 
 class PostMediaValidationTests(TestCase):
@@ -45,6 +46,50 @@ class PostMediaValidationTests(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn('media_url', form.errors)
+
+
+class YouTubeMediaTests(TestCase):
+    embed_url = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
+
+    def test_recognizes_supported_youtube_url_formats(self):
+        urls = [
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'https://youtu.be/dQw4w9WgXcQ',
+            'https://youtube.com/shorts/dQw4w9WgXcQ',
+            'https://youtube.com/live/dQw4w9WgXcQ',
+            'https://youtube.com/embed/dQw4w9WgXcQ',
+        ]
+
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(get_youtube_embed_url(url), self.embed_url)
+
+    def test_rejects_untrusted_hosts_and_invalid_video_ids(self):
+        self.assertEqual(
+            get_youtube_embed_url('https://youtube.com.example.org/watch?v=dQw4w9WgXcQ'),
+            '',
+        )
+        self.assertEqual(get_youtube_embed_url('https://youtu.be/short'), '')
+
+    def test_classifies_youtube_url_as_video(self):
+        self.assertEqual(
+            detect_media_type(None, 'https://youtu.be/dQw4w9WgXcQ'),
+            'video',
+        )
+
+    def test_feed_renders_youtube_as_an_embed(self):
+        user = User.objects.create_user(username='youtube_user', password='test-password')
+        Post.objects.create(
+            author=user,
+            content='Watch this',
+            media_url='https://youtu.be/dQw4w9WgXcQ',
+            media_type='video',
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('feed'))
+
+        self.assertContains(response, f'<iframe src="{self.embed_url}"', html=False)
 
 
 class FollowingFeedTests(TestCase):
